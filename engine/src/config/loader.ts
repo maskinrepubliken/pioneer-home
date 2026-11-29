@@ -22,6 +22,7 @@ import {
   type ActionDef,
   type AlertDef,
   type EventDef,
+  type MeterReading,
   type AlertLevel,
   type CellDef,
   type Config,
@@ -44,7 +45,7 @@ export type LoadResult = { ok: true; config: Config; warnings: ConfigError[] } |
 const ID_RE = /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$/;
 const DAY_NAMES: Record<string, number> = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
 
-export const TABLE_FILES = ['settings', 'rooms', 'devices', 'cells', 'scenes', 'rules', 'sequences', 'alerts', 'history', 'week', 'modes', 'events'] as const;
+export const TABLE_FILES = ['settings', 'rooms', 'devices', 'cells', 'scenes', 'rules', 'sequences', 'alerts', 'history', 'week', 'modes', 'events', 'meter'] as const;
 /** Older layouts: still read when present so a checkout can be migrated one table at a time. */
 const LEGACY_FILES = ['vars', 'derived'] as const;
 
@@ -824,11 +825,46 @@ export function loadConfig(dir: string): LoadResult {
     events.sort((a, b) => a.ms - b.ms);
   }
 
+  // ---- meter: the electricity meter read by hand, to compare with the estimate ------------------
+  const meter: MeterReading[] = [];
+  {
+    const tb = t('meter');
+    if (tb.rows.length) errors.push(...requireColumns(tb, ['at', 'reading']));
+    for (const row of tb.rows) {
+      const at = (row.cells['at'] ?? '').trim();
+      const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(at);
+      const text = (row.cells['reading'] ?? '').trim().replace(',', '.');
+      const reading = Number(text);
+      if (!m) {
+        err(tb, row, `at must be a date and time, YYYY-MM-DD HH:MM, got "${at}"`, 'at');
+        continue;
+      }
+      if (!text || !Number.isFinite(reading) || reading < 0) {
+        err(tb, row, `reading must be the meter's kWh, a number, got "${row.cells['reading'] ?? ''}"`, 'reading');
+        continue;
+      }
+      const [, y, mo, d, h, mi] = m;
+      const ms = wallClockToEpoch(Number(y), Number(mo), Number(d), (Number(h) * 60 + Number(mi)) * 60_000, timezone);
+      if (Number.isNaN(ms) || Number(mo) < 1 || Number(mo) > 12 || Number(d) < 1 || Number(d) > 31 || Number(h) > 23 || Number(mi) > 59) {
+        err(tb, row, `"${at}" is not a real date and time`, 'at');
+        continue;
+      }
+      meter.push({ at, ms, reading, note: row.cells['note'] ?? '', file: tb.file, line: row.line });
+    }
+    meter.sort((a, b) => a.ms - b.ms);
+    // a meter only counts up: a lower reading later is a typing error
+    for (let i = 1; i < meter.length; i++) {
+      const a = meter[i - 1]!;
+      const b = meter[i]!;
+      if (b.reading < a.reading) errors.push({ file: b.file, line: b.line, column: 'reading', message: `${b.reading} kWh at ${b.at} is lower than ${a.reading} kWh at ${a.at}: the meter only counts up` });
+    }
+  }
+
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,
     warnings,
-    config: { dir, settings, rooms, devices, vars, derived, scenes, rules, sequences, alerts, events, history, cells, aliases, sinceTargets, timezone, latitude, longitude, week: schedule },
+    config: { dir, settings, rooms, devices, vars, derived, scenes, rules, sequences, alerts, events, meter, history, cells, aliases, sinceTargets, timezone, latitude, longitude, week: schedule },
   };
 }
 

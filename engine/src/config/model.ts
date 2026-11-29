@@ -85,6 +85,17 @@ export type AlertLevel = (typeof ALERT_LEVELS)[number];
  * events.tsv: something that changed the house or what is measured (a sensor moved, a heater counted from now on,
  * windows insulated). The pages mark it in every chart, so statistics before and after it are read as different eras.
  */
+/** meter.tsv: the electricity meter read by hand (kWh), to compare the estimate with. */
+export interface MeterReading extends Located {
+  /** local date and time as written, `YYYY-MM-DD HH:MM` */
+  at: string;
+  /** epoch ms, in the house's time zone */
+  ms: number;
+  /** the meter's kWh */
+  reading: number;
+  note: string;
+}
+
 export interface EventDef extends Located {
   /** local date and time as written: `YYYY-MM-DD` or `YYYY-MM-DD HH:MM` */
   at: string;
@@ -223,6 +234,8 @@ export interface Config {
   latitude: number;
   longitude: number;
   alerts: AlertDef[];
+  /** meter.tsv, oldest first */
+  meter: MeterReading[];
   /** events.tsv, oldest first */
   events: EventDef[];
   /** week.tsv: the heating modes of each hour of the week */

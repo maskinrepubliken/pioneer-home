@@ -293,6 +293,23 @@ export const TABLES: TableDoc[] = [
     ],
   },
   {
+    file: 'meter.tsv',
+    title: 'Elmätaren',
+    group: 'system',
+    purpose: 'Elmätaren avläst för hand: datum och tid och mätarställningen i kWh, för att kunna jämföra uppskattningen av förbrukningen med vad mätaren säger.',
+    whenEdit: 'När du läser av elmätaren. Enklast med Ny avläsning under Kostnader.',
+    example: '2026-11-29 14:20 · 17104',
+    about: [
+      'En rad per avläsning. Tiden är husets egen tid. Kostnader visar de senaste avläsningarna och hur många kWh som gått åt mellan dem, i dygn och per dygn.',
+      'En mätare räknar bara uppåt: en avläsning som är lägre än en tidigare refuseras som ett skrivfel.',
+    ],
+    columns: [
+      { name: 'at', what: 'När mätaren lästes av: datum och klockslag.', allowed: 'ÅÅÅÅ-MM-DD TT:MM', example: '2026-11-29 14:20' },
+      { name: 'reading', what: 'Mätarställningen i kWh. Decimalkomma går bra.', example: '17104' },
+      { ...NOTE, example: 'avläst efter resan' },
+    ],
+  },
+  {
     file: 'history.tsv',
     title: 'Historik',
     group: 'system',

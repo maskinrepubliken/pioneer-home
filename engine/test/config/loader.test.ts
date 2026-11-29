@@ -217,3 +217,20 @@ describe('events.tsv', () => {
     expect(res.errors.map((e) => e.line)).toEqual([2, 3, 4]);
   });
 });
+
+describe('meter.tsv', () => {
+  it('reads the readings in the house time zone, oldest first, with a decimal comma', () => {
+    const res = loadConfig(tablesDir({ 'meter.tsv': 'at\treading\tnote\n2026-12-01 08:00\t17150,5\t\n2026-11-29 14:20\t17104\tförsta\n' }));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.config.meter.map((m) => m.reading)).toEqual([17104, 17150.5]);
+    expect(new Date(res.config.meter[0]!.ms).toISOString()).toBe('2026-11-29T13:20:00.000Z');
+  });
+
+  it('refuses a missing time, a bad reading and a meter that counts down', () => {
+    const res = loadConfig(tablesDir({ 'meter.tsv': 'at\treading\n2026-11-29\t17104\n2026-11-29 14:20\tmånga\n2026-11-30 08:00\t17200\n2026-12-01 08:00\t17190\n' }));
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.errors.map((e) => e.line)).toEqual([2, 3, 5]);
+  });
+});
