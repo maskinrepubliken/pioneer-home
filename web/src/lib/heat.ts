@@ -54,8 +54,9 @@ export interface HeatRoom {
   sources: string[];
   target: Cell | null;
   plan: number | null;
-  /** what a heater the engine cannot steer holds now by its own clock (`<room>_local_setpoint`), its label */
-  local: { value: number; name: string } | null;
+  /** what a heater the engine cannot steer holds now by its own clock (`<room>_local_setpoint`), its label, and
+   *  whether it is switched off by hand (`<room>_heater_on` NEJ; its setpoint is then empty) */
+  local: { value: number | null; name: string; off: boolean } | null;
   heaters: Heater[];
 }
 
@@ -82,6 +83,15 @@ export function modeName(mode: string | null, modes: HeatMode[]): string {
   if (mode === PROGRAM) return PROGRAM_NAME;
   if (mode === MANUAL) return MANUAL_NAME;
   return modes.find((m) => m.id === mode)?.name ?? mode;
+}
+
+/** A heater with its own clock in the room: what it holds now, or off when switched off by hand. */
+function localOf(byId: Record<string, Cell | undefined>, room: string): HeatRoom['local'] {
+  const cell = byId[`${room}_local_setpoint`];
+  const off = byId[`${room}_heater_on`]?.value === false;
+  const value = num(cell);
+  if (!cell || (value === null && !off)) return null;
+  return { value: off ? null : value, name: cell.name ?? 'eget element', off };
 }
 
 /** Every room in the Live order, the heated ones first, with its readings and heat sources (thermostats). */
@@ -114,7 +124,7 @@ export function heatRooms(layout: LiveLayout, byId: Record<string, Cell | undefi
       sources: (t?.sources ?? []).map((s) => s.name),
       target: byId[`${id}_target`] ?? null,
       plan: num(byId[`${id}_plan`]),
-      local: num(byId[`${id}_local_setpoint`]) === null ? null : { value: num(byId[`${id}_local_setpoint`])!, name: byId[`${id}_local_setpoint`]?.name ?? 'eget element' },
+      local: localOf(byId, id),
       heaters,
     };
   });

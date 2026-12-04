@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * A heater with its own clock that nothing can read or steer (devices.tsv kind heater, source estimate).
-   * part="status": the estimated heating word and the setpoint its clock gives now (the row), marked as estimated.
+   * part="status": the estimated heating word and the setpoint its clock gives now (the row), marked as estimated;
+   * AVSTÄNGT when switched off by hand (the cell <room>_heater_on NEJ).
    * part="details": its clock (cells <room>_heater_night, _night_from, _day, _day_from when they exist), the
    * estimated power now, how far the program service has learnt it (GET /api/program `local`), and its note in
    * devices.tsv.
@@ -23,6 +24,8 @@
     return typeof v === 'number' ? v : null;
   };
   const setpoint = $derived(num('setpoint'));
+  /** switched off by hand: the cell <room>_heater_on is NEJ */
+  const off = $derived(home.cells[`${room}_heater_on`]?.value === false);
   const demand = $derived(num('demand'));
 
   /** The clock as cells: night temperature and start, day temperature and start. */
@@ -61,7 +64,9 @@
 {#if part === 'status'}
   <div class="heater">
     <div class="now">
-      {#if demand === null}
+      {#if off}
+        <span class="state off">avstängt</span>
+      {:else if demand === null}
         <span class="state off" title="uppskattningen vet inte än om den håller temperaturen">okänt</span>
       {:else if demand > 0}
         <span class="state on"><Icon name="heat" size={14} />värmer&nbsp;≈{Math.round(demand)}&nbsp;%</span>
@@ -71,7 +76,7 @@
     </div>
     {#if setpoint !== null}<Reading value={setpoint} unit="°C" label="mål" />{/if}
   </div>
-  <p class="sub small">egen klocka, styrs inte · uppskattad</p>
+  <p class="sub small">{off ? 'avstängt för hand, räknas inte' : 'egen klocka, styrs inte · uppskattad'}</p>
 {:else}
   <div class="info small">
     {#if clock}<p><b>Klocka:</b> {clock.join(', ')}, varje dag.</p>{/if}

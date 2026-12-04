@@ -500,9 +500,13 @@ export class ProgramService {
         const spCell = `${h.room}_local_setpoint`;
         const sp = this.engine.store.has(spCell) ? this.engine.store.get(spCell) : null;
         const setpoint = typeof sp === 'number' ? sp : null;
-        const demand = temperature !== null && setpoint !== null && typeof toutNow === 'number' ? localDemand(model, temperature, toutNow, setpoint, h.kw) : null;
-        const note =
-          setpoint === null
+        // switched off by hand (<room>_heater_on FALSE): it heats nothing, whatever its clock says
+        const onCell = `${h.room}_heater_on`;
+        const off = this.engine.store.has(onCell) && this.engine.store.get(onCell) === false;
+        const demand = off ? 0 : temperature !== null && setpoint !== null && typeof toutNow === 'number' ? localDemand(model, temperature, toutNow, setpoint, h.kw) : null;
+        const note = off
+          ? 'avstängt'
+          : setpoint === null
             ? `cellen ${spCell} saknas: elementets inställning är okänd`
             : temperature === null
               ? 'ingen annan givare i rummet mäter temperaturen'

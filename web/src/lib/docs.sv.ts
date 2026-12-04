@@ -112,7 +112,7 @@ export const TABLES: TableDoc[] = [
       { name: 'group', what: 'Vilken kolumn enheten hamnar i under rummet på sidan Rum. Tomt = standard för sorten: lampor Belysning, termostater Värme, fläkt och klimatsensorer Luft och ventilation, rörelse- och dörrsensorer Sensorer, uttag och fjärrkontroller Övrigt.', allowed: 'light, heating, air, sensors, other eller tomt', example: 'air (ett uttag som driver en luftfuktare)' },
       {
         name: 'kind',
-        what: 'Slaget. Bestämmer vilka celler enheten har och hur kommandon översätts till zigbee2mqtt. heater är ett element med egen klocka som inget kan läsa eller styra: motorn uppskattar hur mycket det värmer ur rummets temperatur och <rum>_local_setpoint, så att det får en kostnad.',
+        what: 'Slaget. Bestämmer vilka celler enheten har och hur kommandon översätts till zigbee2mqtt. heater är ett element med egen klocka som inget kan läsa eller styra: motorn uppskattar hur mycket det värmer ur rummets temperatur och <rum>_local_setpoint, så att det får en kostnad. Är det avstängt för hand (cellen <rum>_heater_on NEJ) räknas det inte alls.',
         allowed: 'light, plug, motion, contact, thermostat, heater, remote, climate, pwm',
         example: 'light',
       },

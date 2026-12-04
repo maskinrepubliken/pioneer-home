@@ -185,10 +185,10 @@
           {#if r.heated && r.heaters.length}
             {@const estimated = r.heaters.every((h) => h.estimated)}
             <span class="hole" class:filled={heatingNow} aria-hidden="true"></span>
-            {#if r.local}eget element {short(r.local.value)}&nbsp;·&nbsp;{/if}
+            {#if r.local}eget element {r.local.off || r.local.value === null ? 'av' : short(r.local.value)}&nbsp;·&nbsp;{/if}
             {#if r.heaters.every((h) => h.offline)}nås inte{:else if heatingNow}värmer{#if demand > 0}&nbsp;{estimated ? '≈' : ''}{Math.round(demand)}&nbsp;%{/if}{:else if estimated && r.heaters.every((h) => h.heating === null)}okänt{:else}vilar{/if}
           {:else if r.heated}
-            {#if r.local}<span title="{r.local.name}: ett element med egen klocka som systemet inte styr">eget element {short(r.local.value)}</span>{:else}ingen termostat{/if}{#if r.plan !== null}&nbsp;· plan {short(r.plan)}{/if}
+            {#if r.local}<span title="{r.local.name}: ett element med egen klocka som systemet inte styr">eget element {r.local.off || r.local.value === null ? 'av' : short(r.local.value)}</span>{:else}ingen termostat{/if}{#if r.plan !== null}&nbsp;· plan {short(r.plan)}{/if}
           {:else if r.humidity !== null}
             {formatQuantity(Math.round(r.humidity), '%')} fukt
           {/if}
